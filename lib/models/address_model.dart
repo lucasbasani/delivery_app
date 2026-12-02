@@ -10,6 +10,8 @@ class AddressModel {
   final String district;
   final String city;
   final String uf;
+  final double? latitude;
+  final double? longitude;
 
   AddressModel({
     this.id,
@@ -21,6 +23,8 @@ class AddressModel {
     required this.district,
     required this.city,
     required this.uf,
+    this.latitude,
+    this.longitude,
   });
 
   /// Linha única para mostrar o endereço nas listas e no pedido.
@@ -40,6 +44,8 @@ class AddressModel {
       district: map['district'] ?? '',
       city: map['city'] ?? '',
       uf: map['uf'] ?? '',
+      latitude: (map['latitude'] as num?)?.toDouble(),
+      longitude: (map['longitude'] as num?)?.toDouble(),
     );
   }
 
@@ -53,20 +59,36 @@ class AddressModel {
       'district': district,
       'city': city,
       'uf': uf,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
     };
   }
 
-  AddressModel copyWith({String? id, String? label}) {
+  AddressModel copyWith({
+    String? id,
+    String? label,
+    String? cep,
+    String? street,
+    String? number,
+    String? complement,
+    String? district,
+    String? city,
+    String? uf,
+    double? latitude,
+    double? longitude,
+  }) {
     return AddressModel(
       id: id ?? this.id,
       label: label ?? this.label,
-      cep: cep,
-      street: street,
-      number: number,
-      complement: complement,
-      district: district,
-      city: city,
-      uf: uf,
+      cep: cep ?? this.cep,
+      street: street ?? this.street,
+      number: number ?? this.number,
+      complement: complement ?? this.complement,
+      district: district ?? this.district,
+      city: city ?? this.city,
+      uf: uf ?? this.uf,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
     );
   }
 }
