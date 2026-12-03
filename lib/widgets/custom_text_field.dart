@@ -15,6 +15,8 @@ class CustomTextField extends StatelessWidget {
   final int maxLines;
   final bool enabled;
   final TextCapitalization textCapitalization;
+  final FocusNode? focusNode;
+  final ValueChanged<String>? onChanged;
 
   const CustomTextField({
     super.key,
@@ -31,12 +33,16 @@ class CustomTextField extends StatelessWidget {
     this.maxLines = 1,
     this.enabled = true,
     this.textCapitalization = TextCapitalization.none,
+    this.focusNode,
+    this.onChanged,
   });
 
   @override
   Widget build(BuildContext context) {
     return TextFormField(
       controller: controller,
+      focusNode: focusNode,
+      onChanged: onChanged,
       obscureText: obscureText,
       keyboardType: keyboardType,
       validator: validator,
