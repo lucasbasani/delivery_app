@@ -7,6 +7,7 @@ import '../../utils/validators.dart';
 import '../../widgets/address_form_fields.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
+import '../../widgets/current_location_button.dart';
 
 /// Formulário para criar (address == null) ou editar um endereço salvo.
 class AddressFormScreen extends StatefulWidget {
@@ -95,6 +96,10 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                     Validators.requiredField(v, 'um nome para o endereço'),
               ),
               const SizedBox(height: 6),
+              CurrentLocationButton(
+                controllers: _fields,
+                onUfChanged: (uf) => setState(() => _fields.uf = uf),
+              ),
               AddressFormFields(
                 controllers: _fields,
                 onUfChanged: (uf) => setState(() => _fields.uf = uf),
