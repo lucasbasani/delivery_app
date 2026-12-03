@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
 import '../models/address_model.dart';
+import '../providers/cep_provider.dart';
 import '../utils/validators.dart';
 import 'custom_text_field.dart';
 
@@ -15,6 +17,8 @@ class AddressControllers {
   final district = TextEditingController();
   final city = TextEditingController();
   String? uf;
+  double? latitude;
+  double? longitude;
 
   /// Preenche os campos com um endereço existente.
   void fill(AddressModel address) {
@@ -26,6 +30,8 @@ class AddressControllers {
     city.text = address.city;
     // O dropdown só aceita um valor que esteja na lista de UFs
     uf = Validators.ufs.contains(address.uf) ? address.uf : null;
+    latitude = address.latitude;
+    longitude = address.longitude;
   }
 
   /// Monta o modelo com o que foi digitado (chamar após validar o Form).
@@ -40,6 +46,8 @@ class AddressControllers {
       district: district.text.trim(),
       city: city.text.trim(),
       uf: uf ?? '',
+      latitude: latitude,
+      longitude: longitude,
     );
   }
 
@@ -54,7 +62,7 @@ class AddressControllers {
 }
 
 /// Campos de endereço com validação. Deve ficar dentro de um `Form`.
-class AddressFormFields extends StatelessWidget {
+class AddressFormFields extends StatefulWidget {
   final AddressControllers controllers;
   final ValueChanged<String?> onUfChanged;
 
@@ -65,11 +73,67 @@ class AddressFormFields extends StatelessWidget {
   });
 
   @override
+  State<AddressFormFields> createState() => _AddressFormFieldsState();
+}
+
+class _AddressFormFieldsState extends State<AddressFormFields> {
+  final FocusNode _numberFocus = FocusNode();
+  String? _lastLookedUpCep;
+
+  @override
+  void dispose() {
+    _numberFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _lookupCep({bool showError = true}) async {
+    final cep = Validators.onlyDigits(widget.controllers.cep.text);
+    if (cep.length != 8 || cep == _lastLookedUpCep) return;
+    _lastLookedUpCep = cep;
+    final provider = context.read<CepProvider>();
+    final address = await provider.buscarCep(cep);
+    if (!mounted || Validators.onlyDigits(widget.controllers.cep.text) != cep) {
+      return;
+    }
+    if (address == null) {
+      _lastLookedUpCep = null;
+      if (showError && provider.error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(provider.error!), backgroundColor: Colors.red),
+        );
+      }
+      return;
+    }
+    final fields = widget.controllers;
+    // A resposta não substitui dados já digitados manualmente.
+    if (address.street.isNotEmpty && fields.street.text.trim().isEmpty) {
+      fields.street.text = address.street;
+    }
+    if (address.district.isNotEmpty && fields.district.text.trim().isEmpty) {
+      fields.district.text = address.district;
+    }
+    if (address.city.isNotEmpty && fields.city.text.trim().isEmpty) {
+      fields.city.text = address.city;
+    }
+    if (address.complement.isNotEmpty &&
+        fields.complement.text.trim().isEmpty) {
+      fields.complement.text = address.complement;
+    }
+    if (Validators.ufs.contains(address.uf)) {
+      fields.uf = address.uf;
+      widget.onUfChanged(address.uf);
+    }
+    setState(() {});
+    _numberFocus.requestFocus();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final isLoading = context.watch<CepProvider>().isLoading;
     return Column(
       children: [
         CustomTextField(
-          controller: controllers.cep,
+          controller: widget.controllers.cep,
           label: 'CEP',
           hint: 'Somente números',
           prefixIcon: Icons.markunread_mailbox_outlined,
@@ -79,10 +143,29 @@ class AddressFormFields extends StatelessWidget {
             LengthLimitingTextInputFormatter(8),
           ],
           validator: Validators.cep,
+          suffixIcon: isLoading
+              ? const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+              : IconButton(
+                  tooltip: 'Buscar CEP',
+                  onPressed: () => _lookupCep(),
+                  icon: const Icon(Icons.search),
+                ),
+          onChanged: (value) {
+            final digits = Validators.onlyDigits(value);
+            if (digits.length < 8) _lastLookedUpCep = null;
+            if (digits.length == 8) _lookupCep();
+          },
         ),
         const SizedBox(height: 14),
         CustomTextField(
-          controller: controllers.street,
+          controller: widget.controllers.street,
           label: 'Rua',
           prefixIcon: Icons.signpost_outlined,
           textCapitalization: TextCapitalization.words,
@@ -95,7 +178,8 @@ class AddressFormFields extends StatelessWidget {
             Expanded(
               flex: 2,
               child: CustomTextField(
-                controller: controllers.number,
+                controller: widget.controllers.number,
+                focusNode: _numberFocus,
                 label: 'Número',
                 hint: 'Ex.: 410 ou S/N',
                 prefixIcon: Icons.tag,
@@ -106,7 +190,7 @@ class AddressFormFields extends StatelessWidget {
             Expanded(
               flex: 3,
               child: CustomTextField(
-                controller: controllers.complement,
+                controller: widget.controllers.complement,
                 label: 'Complemento',
                 hint: 'Opcional',
                 prefixIcon: Icons.apartment_outlined,
@@ -116,7 +200,7 @@ class AddressFormFields extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         CustomTextField(
-          controller: controllers.district,
+          controller: widget.controllers.district,
           label: 'Bairro',
           prefixIcon: Icons.location_city_outlined,
           textCapitalization: TextCapitalization.words,
@@ -129,7 +213,7 @@ class AddressFormFields extends StatelessWidget {
             Expanded(
               flex: 3,
               child: CustomTextField(
-                controller: controllers.city,
+                controller: widget.controllers.city,
                 label: 'Cidade',
                 prefixIcon: Icons.map_outlined,
                 textCapitalization: TextCapitalization.words,
@@ -142,8 +226,8 @@ class AddressFormFields extends StatelessWidget {
               child: DropdownButtonFormField<String>(
                 // A key muda quando o endereço é preenchido por código,
                 // para o campo exibir o novo estado.
-                key: ValueKey('uf-${controllers.uf}'),
-                value: controllers.uf,
+                key: ValueKey('uf-${widget.controllers.uf}'),
+                initialValue: widget.controllers.uf,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'UF'),
                 items: Validators.ufs
@@ -151,7 +235,7 @@ class AddressFormFields extends StatelessWidget {
                     .toList(),
                 validator: Validators.uf,
                 autovalidateMode: AutovalidateMode.onUserInteraction,
-                onChanged: onUfChanged,
+                onChanged: widget.onUfChanged,
               ),
             ),
           ],
