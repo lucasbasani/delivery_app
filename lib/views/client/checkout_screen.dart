@@ -14,6 +14,7 @@ import '../../utils/validators.dart';
 import '../../widgets/address_form_fields.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
+import '../../widgets/current_location_button.dart';
 import '../../widgets/payment_method_field.dart';
 import 'order_success_screen.dart';
 
@@ -61,8 +62,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   /// Sugere a última forma de pagamento usada (SharedPreferences).
   Future<void> _loadLastPayment() async {
-    final name =
-        await context.read<PreferencesService>().getLastPaymentMethod();
+    final name = await context
+        .read<PreferencesService>()
+        .getLastPaymentMethod();
     final method = PaymentMethodInfo.fromName(name);
     if (!mounted || method == null) return;
     setState(() {
@@ -92,14 +94,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   void _useNewAddress() {
     setState(() {
       _selectedAddressId = null;
-      _address.fill(AddressModel(
-        cep: '',
-        street: '',
-        number: '',
-        district: '',
-        city: '',
-        uf: '',
-      ));
+      _address.fill(
+        AddressModel(
+          cep: '',
+          street: '',
+          number: '',
+          district: '',
+          city: '',
+          uf: '',
+        ),
+      );
     });
   }
 
@@ -142,12 +146,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final order = OrderModel(
       userId: user.uid,
       items: cart.items
-          .map((item) => OrderItem(
-                productId: item.product.id,
-                name: item.product.name,
-                price: item.product.price,
-                quantity: item.quantity,
-              ))
+          .map(
+            (item) => OrderItem(
+              productId: item.product.id,
+              name: item.product.name,
+              price: item.product.price,
+              quantity: item.quantity,
+            ),
+          )
           .toList(),
       recipientName: _nameController.text.trim(),
       phone: Validators.onlyDigits(_phoneController.text),
@@ -231,7 +237,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ),
 
               // ===== ENDEREÇO =====
-              const _SectionTitle(Icons.location_on_outlined, 'Endereço de entrega'),
+              const _SectionTitle(
+                Icons.location_on_outlined,
+                'Endereço de entrega',
+              ),
               if (addressProvider.addresses.isNotEmpty) ...[
                 Wrap(
                   spacing: 8,
@@ -253,6 +262,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ),
                 const SizedBox(height: 14),
               ],
+              CurrentLocationButton(
+                controllers: _address,
+                onUfChanged: (uf) => setState(() => _address.uf = uf),
+              ),
+              const SizedBox(height: 8),
               AddressFormFields(
                 controllers: _address,
                 onUfChanged: (uf) => setState(() => _address.uf = uf),
@@ -262,7 +276,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
                   value: _saveAddress,
-                  title: const Text('Salvar este endereço para os próximos pedidos'),
+                  title: const Text(
+                    'Salvar este endereço para os próximos pedidos',
+                  ),
                   onChanged: (value) {
                     setState(() {
                       _saveAddress = value ?? false;
@@ -299,8 +315,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   label: 'Troco para quanto?',
                   hint: 'Deixe em branco se não precisar',
                   prefixIcon: Icons.attach_money,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                   ],
