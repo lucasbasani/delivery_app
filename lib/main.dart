@@ -6,10 +6,14 @@ import 'firebase_options.dart';
 import 'providers/address_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/cart_provider.dart';
+import 'providers/cep_provider.dart';
+import 'providers/location_provider.dart';
 import 'providers/order_provider.dart';
 import 'providers/product_provider.dart';
 import 'services/address_service.dart';
 import 'services/auth_service.dart';
+import 'services/cep_service.dart';
+import 'services/location_service.dart';
 import 'services/order_service.dart';
 import 'services/preferences_service.dart';
 import 'services/product_service.dart';
@@ -19,9 +23,7 @@ Future<void> main() async {
   // Necessário antes de usar plugins (Firebase) no main.
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   runApp(const RestaurantApp());
 }
@@ -34,20 +36,18 @@ class RestaurantApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         Provider(create: (_) => PreferencesService()),
-        ChangeNotifierProvider(
-          create: (_) => AuthProvider(AuthService()),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => CartProvider(),
-        ),
+        ChangeNotifierProvider(create: (_) => AuthProvider(AuthService())),
+        ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(
           create: (_) => ProductProvider(ProductService()),
         ),
-        ChangeNotifierProvider(
-          create: (_) => OrderProvider(OrderService()),
-        ),
+        ChangeNotifierProvider(create: (_) => OrderProvider(OrderService())),
         ChangeNotifierProvider(
           create: (_) => AddressProvider(AddressService()),
+        ),
+        ChangeNotifierProvider(create: (_) => CepProvider(CepService())),
+        ChangeNotifierProvider(
+          create: (_) => LocationProvider(LocationService()),
         ),
       ],
       child: MaterialApp(
@@ -71,9 +71,7 @@ class RestaurantApp extends StatelessWidget {
               foregroundColor: Colors.white,
               minimumSize: const Size(double.infinity, 52),
               shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(
-                  Radius.circular(12),
-                ),
+                borderRadius: BorderRadius.all(Radius.circular(12)),
               ),
             ),
           ),
@@ -86,16 +84,11 @@ class RestaurantApp extends StatelessWidget {
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(
-                color: Colors.grey.shade300,
-              ),
+              borderSide: BorderSide(color: Colors.grey.shade300),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: Colors.blue,
-                width: 2,
-              ),
+              borderSide: const BorderSide(color: Colors.blue, width: 2),
             ),
           ),
         ),
